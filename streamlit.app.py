@@ -17,7 +17,7 @@ MODEL_PATH = Path(__file__).resolve().parent / MODEL_FILENAME
 st.set_page_config(
     page_title=APP_TITLE,
     page_icon="❤️",
-    layout="centered",
+    layout="wide",
 )
 
 # Keep the styling compact while preserving the navy-and-gold project theme.
@@ -45,16 +45,16 @@ st.markdown(
         }
 
         .block-container {
-            max-width: 1000px;
-            padding-top: 2.2rem;
-            padding-bottom: 3.5rem;
+            max-width: 1500px;
+            padding-top: 1.4rem;
+            padding-bottom: 2rem;
         }
 
         .project-header {
-            padding: 1.8rem 2rem;
+            padding: 1.45rem 1.5rem;
             margin-bottom: 1rem;
             border: 1px solid rgba(210, 179, 76, 0.5);
-            border-radius: 20px;
+            border-radius: 16px;
             background: linear-gradient(120deg, rgba(18, 49, 76, 0.98), rgba(43, 93, 122, 0.88));
             box-shadow: 0 18px 45px rgba(0, 0, 0, 0.24);
         }
@@ -67,9 +67,9 @@ st.markdown(
         }
 
         .project-header h1 {
-            margin: 0.75rem 0 0.6rem;
+            margin: 0.65rem 0 0.55rem;
             color: var(--cream);
-            font-size: clamp(2rem, 5vw, 3rem);
+            font-size: clamp(1.7rem, 2.7vw, 2.45rem);
             line-height: 1.1;
         }
 
@@ -144,11 +144,19 @@ st.markdown(
         }
 
         div[data-testid="stForm"] {
-            padding: 1.4rem 1.5rem 1.2rem;
-            border: 1px solid rgba(210, 179, 76, 0.35);
-            border-radius: 18px;
-            background: rgba(7, 21, 40, 0.66);
-            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.2);
+            padding: 0;
+            border: 0;
+            background: transparent;
+        }
+
+        div[data-testid="stForm"]
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            padding: 0.95rem 1.15rem 0.3rem;
+            margin-bottom: 0.85rem;
+            border-color: rgba(210, 179, 76, 0.28);
+            border-radius: 14px;
+            background: rgba(18, 49, 76, 0.62);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
         }
 
         div[data-testid="stForm"] label,
@@ -195,7 +203,7 @@ st.markdown(
 
         div[data-testid="stFormSubmitButton"] button {
             min-height: 3rem;
-            margin-top: 0.5rem;
+            margin-top: 0.2rem;
             border: 1px solid var(--gold);
             border-radius: 10px;
             background: linear-gradient(135deg, var(--gold), #E1C765);
@@ -241,7 +249,12 @@ st.markdown(
             }
 
             div[data-testid="stForm"] {
-                padding: 1.1rem 1rem;
+                padding: 0;
+            }
+
+            div[data-testid="stForm"]
+            div[data-testid="stVerticalBlockBorderWrapper"] {
+                padding: 0.9rem 0.9rem 0.2rem;
             }
         }
     </style>
@@ -270,9 +283,9 @@ def get_model():
         return None, "The model could not be loaded. Check the scikit-learn version."
 
 
-def section_heading(number, title, description):
+def section_heading(number, title, description, container=st):
     """Display a consistent heading for each part of the form."""
-    st.markdown(
+    container.markdown(
         f"""
         <div class="section-title">
             <span class="section-number">{number}</span>{title}
@@ -320,30 +333,32 @@ def make_example_dataframe(
     )
 
 
-def show_prediction(model_pipeline, example):
+def show_prediction(model_pipeline, example, container=st):
     """Run the pipeline and show its class prediction and probability."""
     prediction = int(model_pipeline.predict(example)[0])
     probability = float(model_pipeline.predict_proba(example)[0][1])
 
     if prediction == 1:
-        st.warning("Model result: Higher predicted likelihood of heart disease.")
+        container.warning(
+            "Model result: Higher predicted likelihood of heart disease."
+        )
     else:
-        st.success("Model result: Lower predicted likelihood of heart disease.")
+        container.success(
+            "Model result: Lower predicted likelihood of heart disease."
+        )
 
-    st.metric(
+    container.metric(
         "Predicted probability for heart disease",
         f"{probability * 100:.1f}%",
-    )
-    st.caption(
-        "The model uses a 0.50 decision threshold. This student project is "
-        "for demonstration only and must not be used as a medical diagnosis."
     )
 
 
 model_pipeline, model_error = get_model()
 model_status = "Model loaded" if model_pipeline is not None else "Model unavailable"
 
-st.markdown(
+left_panel, right_panel = st.columns([0.95, 1.75], gap="large")
+
+left_panel.markdown(
     f"""
     <div class="project-header">
         <div class="project-label">MACHINE LEARNING FOR DEVELOPERS · STUDENT PROJECT</div>
@@ -362,7 +377,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-st.markdown(
+left_panel.markdown(
     """
     <div class="notice">
         <strong>Before using the demo:</strong>
@@ -374,7 +389,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-with st.expander("About this model"):
+with left_panel.expander("About this model"):
     st.write(
         "The final model is a tuned Logistic Regression pipeline trained on "
         "13 features from the UCI Heart Disease dataset. It applies missing-"
@@ -387,207 +402,200 @@ with st.expander("About this model"):
     )
 
 if model_error:
-    st.caption(f"Setup status: {model_error}")
+    left_panel.caption(f"Setup status: {model_error}")
+
+result_container = left_panel.container()
 
 
-with st.form("example_form", clear_on_submit=False):
+with right_panel.form("example_form", clear_on_submit=False):
+    profile_section = st.container(border=True)
     section_heading(
         1,
         "Example profile",
         "Enter the basic information recorded in the source dataset.",
+        profile_section,
     )
 
-    profile_age, profile_sex, profile_cp = st.columns([0.8, 1, 1.45])
+    age = profile_section.number_input(
+        "Age",
+        min_value=28,
+        max_value=77,
+        value=54,
+        step=1,
+        help="Age in whole years. The allowed range matches the training data: 28 to 77.",
+    )
 
-    with profile_age:
-        age = st.number_input(
-            "Age",
-            min_value=28,
-            max_value=77,
-            value=54,
-            step=1,
-            help="Age in whole years. The allowed range matches the training data: 28 to 77.",
-        )
+    sex = profile_section.selectbox(
+        "Sex",
+        ["Male", "Female"],
+        index=None,
+        placeholder="Select sex",
+        help=(
+            "Select the biological sex category recorded in the source "
+            "dataset. The dataset only contains Male and Female."
+        ),
+    )
 
-    with profile_sex:
-        sex = st.selectbox(
-            "Sex",
-            ["Male", "Female"],
-            index=None,
-            placeholder="Select sex",
-            help=(
-                "Select the biological sex category recorded in the source "
-                "dataset. The dataset only contains Male and Female."
-            ),
-        )
+    chest_pain = profile_section.selectbox(
+        "Chest pain type",
+        [
+            "typical angina",
+            "atypical angina",
+            "non-anginal",
+            "asymptomatic",
+        ],
+        index=None,
+        placeholder="Select chest pain type",
+        help=(
+            "Select the chest-pain category recorded for the example: "
+            "typical angina, atypical angina, non-anginal pain, or no "
+            "reported chest-pain symptoms."
+        ),
+    )
 
-    with profile_cp:
-        chest_pain = st.selectbox(
-            "Chest pain type",
-            [
-                "typical angina",
-                "atypical angina",
-                "non-anginal",
-                "asymptomatic",
-            ],
-            index=None,
-            placeholder="Select chest pain type",
-            help=(
-                "Select the chest-pain category recorded for the example: "
-                "typical angina, atypical angina, non-anginal pain, or no "
-                "reported chest-pain symptoms."
-            ),
-        )
-
-    st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
+    measurement_section = st.container(border=True)
     section_heading(
         2,
         "Measurements",
         "Enter the recorded blood-pressure, cholesterol and exercise values.",
+        measurement_section,
     )
 
-    measure_bp, measure_chol, measure_hr = st.columns(3)
+    resting_bp = measurement_section.number_input(
+        "Resting blood pressure (mmHg)",
+        min_value=80,
+        max_value=200,
+        value=130,
+        step=1,
+        help=(
+            "Resting systolic blood pressure measured in millimetres of "
+            "mercury. Allowed training-data range: 80 to 200 mmHg."
+        ),
+    )
 
-    with measure_bp:
-        resting_bp = st.number_input(
-            "Resting blood pressure (mmHg)",
-            min_value=80,
-            max_value=200,
-            value=130,
-            step=1,
-            help=(
-                "Resting systolic blood pressure measured in millimetres of "
-                "mercury. Allowed training-data range: 80 to 200 mmHg."
-            ),
-        )
+    cholesterol = measurement_section.number_input(
+        "Cholesterol (mg/dL)",
+        min_value=85,
+        max_value=603,
+        value=223,
+        step=1,
+        help=(
+            "Serum cholesterol measured in milligrams per decilitre. "
+            "Allowed training-data range: 85 to 603 mg/dL."
+        ),
+    )
 
-    with measure_chol:
-        cholesterol = st.number_input(
-            "Cholesterol (mg/dL)",
-            min_value=85,
-            max_value=603,
-            value=223,
-            step=1,
-            help=(
-                "Serum cholesterol measured in milligrams per decilitre. "
-                "Allowed training-data range: 85 to 603 mg/dL."
-            ),
-        )
+    max_heart_rate = measurement_section.number_input(
+        "Maximum heart rate (bpm)",
+        min_value=60,
+        max_value=202,
+        value=140,
+        step=1,
+        help=(
+            "Highest heart rate recorded during the exercise test, in "
+            "beats per minute. Allowed range: 60 to 202 bpm."
+        ),
+    )
 
-    with measure_hr:
-        max_heart_rate = st.number_input(
-            "Maximum heart rate (bpm)",
-            min_value=60,
-            max_value=202,
-            value=140,
-            step=1,
-            help=(
-                "Highest heart rate recorded during the exercise test, in "
-                "beats per minute. Allowed range: 60 to 202 bpm."
-            ),
-        )
+    fasting_bs_label = measurement_section.selectbox(
+        "Fasting blood sugar above 120 mg/dL",
+        ["No", "Yes"],
+        index=None,
+        placeholder="Select an option",
+        help=(
+            "Choose Yes when the recorded fasting blood sugar is above "
+            "120 mg/dL; otherwise choose No."
+        ),
+    )
 
-    measure_fbs, measure_oldpeak = st.columns(2)
-
-    with measure_fbs:
-        fasting_bs_label = st.selectbox(
-            "Fasting blood sugar above 120 mg/dL",
-            ["No", "Yes"],
-            index=None,
-            placeholder="Select an option",
-            help=(
-                "Choose Yes when the recorded fasting blood sugar is above "
-                "120 mg/dL; otherwise choose No."
-            ),
-        )
-
-    with measure_oldpeak:
-        oldpeak = st.number_input(
-            "ST depression (oldpeak)",
-            min_value=-2.6,
-            max_value=6.2,
-            value=0.5,
-            step=0.1,
-            format="%.1f",
-            help=(
-                "ST depression caused by exercise compared with rest, as "
-                "recorded in the source dataset. Allowed range: -2.6 to 6.2."
-            ),
-        )
-
-    st.markdown('<div class="section-divider"></div>', unsafe_allow_html=True)
+    test_section = st.container(border=True)
     section_heading(
         3,
         "Test results",
         "Complete the ECG, exercise and imaging fields.",
+        test_section,
     )
 
-    result_ecg, result_angina, result_slope = st.columns(3)
+    resting_ecg = test_section.selectbox(
+        "Resting ECG result",
+        ["normal", "st-t abnormality", "lv hypertrophy"],
+        index=None,
+        placeholder="Select ECG result",
+        help=(
+            "Select the recorded ECG category: normal, ST-T wave "
+            "abnormality, or left-ventricular hypertrophy."
+        ),
+    )
 
-    with result_ecg:
-        resting_ecg = st.selectbox(
-            "Resting ECG result",
-            ["normal", "st-t abnormality", "lv hypertrophy"],
-            index=None,
-            placeholder="Select ECG result",
-            help=(
-                "Select the recorded ECG category: normal, ST-T wave "
-                "abnormality, or left-ventricular hypertrophy."
-            ),
-        )
+    result_angina, result_oldpeak = test_section.columns(2)
 
-    with result_angina:
-        exercise_angina_label = st.selectbox(
-            "Exercise-induced angina",
-            ["No", "Yes"],
-            index=None,
-            placeholder="Select an option",
-            help="Choose whether angina was recorded during the exercise test.",
-        )
+    exercise_angina_label = result_angina.selectbox(
+        "Exercise-induced angina",
+        ["No", "Yes"],
+        index=None,
+        placeholder="Select an option",
+        help="Choose whether angina was recorded during the exercise test.",
+    )
 
-    with result_slope:
-        slope = st.selectbox(
-            "ST-segment slope",
-            ["upsloping", "flat", "downsloping"],
-            index=None,
-            placeholder="Select slope",
-            help=(
-                "Select the slope of the peak exercise ST segment: "
-                "upsloping, flat, or downsloping."
-            ),
-        )
+    oldpeak = result_oldpeak.number_input(
+        "ST depression (oldpeak)",
+        min_value=-2.6,
+        max_value=6.2,
+        value=0.5,
+        step=0.1,
+        format="%.1f",
+        help=(
+            "ST depression caused by exercise compared with rest, as "
+            "recorded in the source dataset. Allowed range: -2.6 to 6.2."
+        ),
+    )
 
-    result_vessels, result_thal = st.columns(2)
+    result_slope, result_vessels = test_section.columns(2)
 
-    with result_vessels:
-        major_vessels = st.selectbox(
-            "Number of major vessels",
-            [0, 1, 2, 3],
-            index=None,
-            placeholder="Select vessel count",
-            help=(
-                "Number of major vessels coloured by fluoroscopy in the "
-                "source dataset. Select a value from 0 to 3."
-            ),
-        )
+    slope = result_slope.selectbox(
+        "ST-segment slope",
+        ["upsloping", "flat", "downsloping"],
+        index=None,
+        placeholder="Select slope",
+        help=(
+            "Select the slope of the peak exercise ST segment: "
+            "upsloping, flat, or downsloping."
+        ),
+    )
 
-    with result_thal:
-        thal_display = st.selectbox(
-            "Thallium test result",
-            ["Normal", "Fixed defect", "Reversible defect"],
-            index=None,
-            placeholder="Select test result",
-            help=(
-                "Select the thallium stress-test result recorded in the "
-                "dataset: normal, fixed defect, or reversible defect."
-            ),
-        )
+    major_vessels = result_vessels.selectbox(
+        "Number of major vessels",
+        [0, 1, 2, 3],
+        index=None,
+        placeholder="Select vessel count",
+        help=(
+            "Number of major vessels coloured by fluoroscopy in the "
+            "source dataset. Select a value from 0 to 3."
+        ),
+    )
 
-    submitted = st.form_submit_button(
+    thal_display = test_section.selectbox(
+        "Thallium test result",
+        ["Normal", "Fixed defect", "Reversible defect"],
+        index=None,
+        placeholder="Select test result",
+        help=(
+            "Select the thallium stress-test result recorded in the "
+            "dataset: normal, fixed defect, or reversible defect."
+        ),
+    )
+
+    submit_columns = st.columns([1, 2, 1])
+    submitted = submit_columns[1].form_submit_button(
         "Run model prediction",
         type="primary",
         use_container_width=True,
     )
+
+right_panel.caption(
+    "The model uses a 0.50 decision threshold. This student project is "
+    "for demonstration only and must not be used as a medical diagnosis."
+)
 
 
 if submitted:
@@ -606,13 +614,13 @@ if submitted:
     ]
 
     if missing_fields:
-        st.error(
+        result_container.error(
             "Complete these fields before running the model: "
             + ", ".join(missing_fields)
             + "."
         )
     elif model_pipeline is None:
-        st.error(model_error)
+        result_container.error(model_error)
     else:
         thal_mapping = {
             "Normal": "normal",
@@ -637,9 +645,9 @@ if submitted:
         )
 
         try:
-            show_prediction(model_pipeline, example)
+            show_prediction(model_pipeline, example, result_container)
         except Exception:
-            st.error(
+            result_container.error(
                 "Prediction failed. Check that the saved model matches the "
                 "current notebook and dependency versions."
             )
